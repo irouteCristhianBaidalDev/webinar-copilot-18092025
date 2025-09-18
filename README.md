@@ -1,0 +1,1 @@
+Aplicación para registro de asistentes a un evento.

@@ -1,0 +1,100 @@
+@page "/"
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+@using WebinarAttendees.Models
+
+<h2>Registro de asistentes</h2>
+
+<div>
+    <label>Nombre</label><br />
+    <input @bind="newAttendee.Name" placeholder="Nombre completo" />
+</div>
+<div>
+    <label>Correo</label><br />
+    <input @bind="newAttendee.Email" placeholder="correo@ejemplo.com" />
+</div>
+<div>
+    <button @onclick="Register">Registrar</button>
+    <button @onclick="ExportCsv">Exportar CSV</button>
+</div>
+
+@if (!string.IsNullOrEmpty(message))
+{
+    <div style="margin-top:8px;color:green">@message</div>
+}
+
+<h3>Asistentes (@attendees.Count)</h3>
+<table>
+    <thead>
+        <tr><th>Nombre</th><th>Correo</th><th>Confirmado</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var a in attendees)
+        {
+            <tr>
+                <td>@a.Name</td>
+                <td>@a.Email</td>
+                <td>@(a.Confirmed ? "Sí" : "No")</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private List<Attendee> attendees = new();
+    private Attendee newAttendee = new();
+    private string message = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Try load from localStorage, otherwise from initial JSON
+        var stored = await JS.InvokeAsync<string>("localStorage.getItem", "attendees");
+        if (!string.IsNullOrEmpty(stored))
+        {
+            attendees = System.Text.Json.JsonSerializer.Deserialize<List<Attendee>>(stored) ?? new List<Attendee>();
+        }
+        else
+        {
+            try
+            {
+                var list = await Http.GetFromJsonAsync<List<Attendee>>("attendees.json");
+                if (list != null) attendees = list;
+            }
+            catch { attendees = new List<Attendee>(); }
+        }
+    }
+
+    private async Task Register()
+    {
+        if (string.IsNullOrWhiteSpace(newAttendee.Name) || string.IsNullOrWhiteSpace(newAttendee.Email))
+        {
+            message = "Por favor completa nombre y correo.";
+            return;
+        }
+        // Simple duplicate check
+        if (attendees.Any(a => a.Email.Equals(newAttendee.Email, StringComparison.OrdinalIgnoreCase)))
+        {
+            message = "Este correo ya está registrado.";
+            return;
+        }
+
+        var attendee = new Attendee { Name = newAttendee.Name, Email = newAttendee.Email, Confirmed = true };
+        attendees.Add(attendee);
+
+        await JS.InvokeVoidAsync("localStorage.setItem", "attendees", System.Text.Json.JsonSerializer.Serialize(attendees));
+        message = "Registro exitoso.";
+        newAttendee = new Attendee();
+    }
+
+    private async Task ExportCsv()
+    {
+        var csv = new System.Text.StringBuilder();
+        csv.AppendLine("Name,Email,Confirmed");
+        foreach (var a in attendees)
+        {
+            csv.AppendLine($"\"{a.Name}\",\"{a.Email}\",{(a.Confirmed ? "Yes" : "No")}");
+        }
+        await JS.InvokeVoidAsync("downloadFile", "attendees.csv", csv.ToString());
+    }
+}

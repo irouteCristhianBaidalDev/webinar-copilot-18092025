@@ -1,0 +1,4 @@
+[
+  { "id": "1", "name": "Ejemplo Uno", "email": "uno@example.com", "confirmed": true },
+  { "id": "2", "name": "Ejemplo Dos", "email": "dos@example.com", "confirmed": false }
+]

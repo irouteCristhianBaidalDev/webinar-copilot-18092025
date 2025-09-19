@@ -1,0 +1,19 @@
+@inherits LayoutComponentBase
+
+<div class="page">
+    <div class="sidebar">
+        <h3>Webinar - Registro</h3>
+    </div>
+    <div class="main">
+        @Body
+    </div>
+</div>
+
+<style>
+    .page { display:flex; font-family:Segoe UI, Roboto, Arial; height:100vh }
+    .sidebar { width:220px; background:#f3f4f6; padding:16px }
+    .main { flex:1; padding:20px }
+    input, button { padding:8px; margin:4px 0 }
+    table { border-collapse:collapse; width:100%; margin-top:12px }
+    td, th { border:1px solid #ddd; padding:8px }
+</style>
